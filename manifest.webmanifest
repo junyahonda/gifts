@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Gift List",
+  "short_name": "Gift List",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6ee",
+  "theme_color": "#faf6ee",
+  "icons": [
+    { "src": "gift.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
