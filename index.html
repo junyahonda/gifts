@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf6ee">
+  <meta name="description" content="A private little planner for thoughtful gifts.">
+  <title>Gift List</title>
+  <link rel="icon" href="gift.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">A LITTLE GIFT PLANNER</p>
+        <h1>Gift List<span>.</span></h1>
+        <p class="intro">Good gifts, without the guesswork.</p>
+      </div>
+      <img src="gift.svg" width="68" height="68" alt="">
+    </header>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <h2 id="overview-title" class="eyebrow">THE BIG PICTURE</h2>
+      <dl>
+        <div><dt>Spent</dt><dd id="total-spent">0.00</dd></div>
+        <div><dt>Budget</dt><dd id="total-budget">0.00</dd></div>
+        <div><dt>Planned</dt><dd id="total-planned">0.00</dd></div>
+      </dl>
+      <p id="overview-status" class="overview-status"></p>
+    </section>
+
+    <section class="people" aria-labelledby="people-title">
+      <div class="section-heading">
+        <h2 id="people-title">People</h2>
+        <button id="add-person" class="primary" type="button">+ Add person</button>
+      </div>
+      <div id="people-list"></div>
+    </section>
+
+    <footer><span aria-hidden="true">✦</span> Saved only in this browser. No account needed.</footer>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <h2 id="editor-title"></h2>
+      <label for="editor-name">Name</label>
+      <input id="editor-name" type="text" required maxlength="120" autofocus>
+      <label id="editor-amount-label" for="editor-amount">Budget</label>
+      <input id="editor-amount" type="number" inputmode="decimal" min="0" max="999999999.99" step="0.01" required>
+      <div class="dialog-actions">
+        <button id="remove-item" class="danger" type="button" hidden>Delete</button>
+        <button id="cancel-editor" class="secondary" type="button">Cancel</button>
+        <button id="save-item" class="primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-delete" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-detail"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary" autofocus>Cancel</button>
+        <button value="delete" class="solid-danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
