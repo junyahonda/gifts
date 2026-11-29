@@ -43,7 +43,7 @@ h1 span { color: #ab4f3c; }
 .overview dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .85rem 0; gap: .6rem; }
 .overview dl > div + div { border-left: 1px solid #658170; padding-left: .6rem; }
 .overview dt { font-size: .78rem; color: #e0ebd8; }
-.overview dd { font-size: clamp(1.07rem, 4.5vw, 1.6rem); font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.overview dd { font-size: clamp(1.07rem, 4.5vw, 1.6rem); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .overview-status { color: #e0ebd8; border-top: 1px solid #658170; padding-top: .65rem; font-size: .8rem; }
 .overview-status.over { color: #ffdac8; }
 
@@ -51,7 +51,7 @@ h1 span { color: #ab4f3c; }
 .section-heading { margin-bottom: .75rem; }
 .section-heading h2 { font-size: 1.95rem; }
 #people-list { display: grid; gap: .85rem; }
-.person, .empty { background: var(--surface); border: 1px solid var(--line); border-radius: 1.15rem; padding: .9rem; }
+.person, .empty { background: var(--surface); border: 1px solid var(--line); border-radius: 1.15rem; padding: .9rem; overflow-wrap: anywhere; }
 .empty { padding: 1.5rem 1rem; text-align: center; border-style: dashed; }
 .empty strong { display: block; margin-bottom: .25rem; }
 .person-heading h3 { font-size: 1.6rem; overflow-wrap: anywhere; }
@@ -95,12 +95,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid #983a29; outline-
 footer { margin-top: 1.5rem; text-align: center; color: var(--muted); font-size: .78rem; }
 footer span { color: var(--danger); }
 
-dialog { width: min(calc(100% - 2rem), 25rem); max-height: calc(100% - 2rem); border: 0; border-radius: 1.15rem; padding: 1.15rem; background: var(--surface); color: var(--ink); }
+dialog { width: min(calc(100% - 2rem), 25rem); max-height: calc(100% - 2rem); border: 0; border-radius: 1.15rem; padding: 1.15rem; background: var(--surface); color: var(--ink); overflow-wrap: anywhere; }
 dialog::backdrop { background: rgb(27 38 30 / .55); }
 dialog h2 { font-size: 1.6rem; margin-bottom: .75rem; }
 dialog label { display: block; font-size: .86rem; font-weight: 750; margin-top: .65rem; }
 dialog input { display: block; min-height: 44px; width: 100%; padding: .4rem .65rem; margin-top: .2rem; color: var(--ink); background: white; border: 1px solid #88897d; border-radius: .55rem; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; margin-top: .9rem; }
+
+.overview .wide-totals { grid-template-columns: 1fr; gap: .35rem; }
+.overview .wide-totals > div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.overview .wide-totals > div + div { border-left: 0; padding-left: 0; }
 
 @media (min-width: 40rem) {
   main { padding: 3rem 2rem; }

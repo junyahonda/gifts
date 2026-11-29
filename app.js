@@ -18,7 +18,10 @@ const amountField = get("editor-amount");
 const removeItem = get("remove-item");
 const confirmation = get("confirm-delete");
 const addPerson = get("add-person");
+const dialogs = [editor, confirmation];
 let editing;
+let historyClosing = false;
+let afterDialogClose;
 
 function readPeople() {
   return JSON.parse(localStorage.getItem(storageKey) ?? "[]").map((person, personIndex) => {
@@ -49,6 +52,13 @@ function save() {
   localStorage.setItem(storageKey, JSON.stringify(people));
 }
 
+function parseCents(value) {
+  const decimal = value.trim();
+  if (!/^(?:\d+|\d*[.,]\d{1,2})$/.test(decimal)) return null;
+  const cents = Math.round(Number(decimal.replace(",", ".")) * 100);
+  return cents <= 99999999999 ? cents : null;
+}
+
 function budgetStatus(remaining) {
   if (remaining < 0) return `${amount(-remaining)} over budget`;
   if (remaining === 0) return "On budget";
@@ -59,9 +69,11 @@ function updateOverview() {
   const budget = sum(people, (person) => person.budget);
   const totalSpent = sum(people, spent);
   const planned = sum(people, (person) => sum(person.gifts, (gift) => gift.price));
-  get("total-budget").textContent = amount(budget);
-  get("total-spent").textContent = amount(totalSpent);
-  get("total-planned").textContent = amount(planned);
+  const amounts = [totalSpent, budget, planned].map(amount);
+  get("total-spent").textContent = amounts[0];
+  get("total-budget").textContent = amounts[1];
+  get("total-planned").textContent = amounts[2];
+  get("overview-totals").classList.toggle("wide-totals", amounts.some((value) => value.length > 7));
   const status = get("overview-status");
   status.textContent = people.length ? budgetStatus(budget - totalSpent) : "Add a person to start planning.";
   status.classList.toggle("over", totalSpent > budget);
@@ -148,16 +160,62 @@ function render(focusPerson, focusOn) {
   if (focusOn) (cards[people.indexOf(focusPerson)]?.[focusOn] ?? addPerson).focus();
 }
 
+function historyDialogDepth() {
+  return history.state?.giftListDialogDepth ?? 0;
+}
+
+function showDialog(dialog) {
+  history.pushState({ giftListDialogDepth: dialogs.indexOf(dialog) + 1 }, "");
+  dialog.showModal();
+}
+
+function hideDialogs(depth) {
+  for (const dialog of dialogs.slice(depth).reverse()) {
+    if (dialog.open) dialog.close();
+  }
+}
+
+function closeDialogs(depth, onClose) {
+  historyClosing = true;
+  afterDialogClose = onClose;
+  history.go(depth - historyDialogDepth());
+}
+
+function restoreDialogHistory() {
+  const depth = historyDialogDepth();
+  hideDialogs(depth);
+  const openDepth = confirmation.open ? 2 : editor.open ? 1 : 0;
+  if (depth > openDepth) {
+    historyClosing = true;
+    history.go(openDepth - depth);
+    return;
+  }
+  historyClosing = false;
+  const onClose = afterDialogClose;
+  afterDialogClose = undefined;
+  onClose?.();
+}
+
+window.addEventListener("popstate", restoreDialogHistory);
+dialogs.forEach((dialog, depth) => {
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!historyClosing) closeDialogs(depth);
+  });
+});
+
 function openEditor(kind, person, item) {
+  if (historyClosing || editor.open) return;
   const isPerson = kind === "person";
   editing = { kind, person, item };
   get("editor-title").textContent = `${item ? "Edit" : "Add"} ${isPerson ? "person" : "gift idea"}`;
   get("editor-amount-label").textContent = isPerson ? "Budget" : "Price";
   nameField.value = item?.name ?? "";
   nameField.setCustomValidity("");
+  amountField.setCustomValidity("");
   amountField.value = item ? ((isPerson ? item.budget : item.price) / 100).toFixed(2) : "";
   removeItem.hidden = !item;
-  editor.showModal();
+  showDialog(editor);
 }
 
 window.addEventListener("storage", (event) => {
@@ -168,14 +226,13 @@ window.addEventListener("storage", (event) => {
     const nextPerson = people.find(({ id }) => id === person.id);
     const nextItem = kind === "person" ? nextPerson : nextPerson?.gifts.find(({ id }) => id === item?.id);
     if (!nextPerson || (item && !nextItem)) {
-      confirmation.returnValue = "";
-      if (confirmation.open) confirmation.close();
-      editor.close();
+      hideDialogs(0);
+      if (!historyClosing) restoreDialogHistory();
     } else {
       if (item) {
         const field = kind === "person" ? "budget" : "price";
         if (nameField.value.trim() === item.name) nameField.value = nextItem.name;
-        if (amountField.valueAsNumber === item[field] / 100) {
+        if (parseCents(amountField.value) === item[field]) {
           amountField.value = (nextItem[field] / 100).toFixed(2);
         }
       }
@@ -187,17 +244,26 @@ window.addEventListener("storage", (event) => {
 });
 
 addPerson.addEventListener("click", () => openEditor("person"));
-get("cancel-editor").addEventListener("click", () => editor.close());
+get("cancel-editor").addEventListener("click", () => {
+  if (!historyClosing) closeDialogs(0);
+});
 nameField.addEventListener("input", () => nameField.setCustomValidity(""));
+amountField.addEventListener("input", () => amountField.setCustomValidity(""));
 get("editor-form").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (historyClosing) return;
   const name = nameField.value.trim();
   if (!name) {
     nameField.setCustomValidity("Enter a name.");
     nameField.reportValidity();
     return;
   }
-  const cents = Math.round(amountField.valueAsNumber * 100);
+  const cents = parseCents(amountField.value);
+  if (cents === null) {
+    amountField.setCustomValidity("Enter 0 to 999999999.99 without grouping. Use a point or comma for up to two decimal places.");
+    amountField.reportValidity();
+    return;
+  }
   const { kind, person, item } = editing;
   let focusPerson = person;
   if (kind === "person") {
@@ -213,8 +279,7 @@ get("editor-form").addEventListener("submit", (event) => {
     person.gifts.push({ id: crypto.randomUUID(), name, price: cents, bought: false, wrapped: false });
   }
   save();
-  editor.close();
-  render(focusPerson, kind === "person" && item ? "editPerson" : "addGift");
+  closeDialogs(0, () => render(focusPerson, kind === "person" && item ? "editPerson" : "addGift"));
 });
 
 function showDeleteDetail() {
@@ -225,20 +290,31 @@ function showDeleteDetail() {
 }
 
 removeItem.addEventListener("click", () => {
+  if (historyClosing || confirmation.open) return;
   get("confirm-title").textContent = editing.kind === "person" ? "Delete this person?" : "Delete this gift idea?";
   showDeleteDetail();
-  confirmation.returnValue = "";
-  confirmation.showModal();
+  showDialog(confirmation);
 });
 
-confirmation.addEventListener("close", () => {
-  if (confirmation.returnValue !== "delete") return;
+get("confirm-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (historyClosing) return;
+  if (event.submitter?.value !== "delete") {
+    closeDialogs(1);
+    return;
+  }
   const { kind, person, item } = editing;
   const items = kind === "person" ? people : person.gifts;
   items.splice(items.indexOf(item), 1);
   save();
-  editor.close();
-  render(person, "addGift");
+  closeDialogs(0, () => render(person, "addGift"));
 });
 
+restoreDialogHistory();
 render();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.warn("Could not enable offline use.", error);
+  });
+}
