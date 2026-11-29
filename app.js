@@ -1,7 +1,7 @@
 "use strict";
 
 const storageKey = "gift-list.v1";
-const people = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+let people = readPeople();
 const amountFormat = new Intl.NumberFormat(undefined, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -19,6 +19,16 @@ const removeItem = get("remove-item");
 const confirmation = get("confirm-delete");
 const addPerson = get("add-person");
 let editing;
+
+function readPeople() {
+  return JSON.parse(localStorage.getItem(storageKey) ?? "[]").map((person, personIndex) => {
+    person.id ??= `legacy-person-${personIndex}`;
+    person.gifts.forEach((gift, giftIndex) => {
+      gift.id ??= `legacy-gift-${giftIndex}`;
+    });
+    return person;
+  });
+}
 
 function element(tag, classes, text) {
   const node = document.createElement(tag);
@@ -150,6 +160,32 @@ function openEditor(kind, person, item) {
   editor.showModal();
 }
 
+window.addEventListener("storage", (event) => {
+  if (event.storageArea !== localStorage || (event.key !== storageKey && event.key !== null)) return;
+  people = readPeople();
+  if (editor.open && editing.person) {
+    const { kind, person, item } = editing;
+    const nextPerson = people.find(({ id }) => id === person.id);
+    const nextItem = kind === "person" ? nextPerson : nextPerson?.gifts.find(({ id }) => id === item?.id);
+    if (!nextPerson || (item && !nextItem)) {
+      confirmation.returnValue = "";
+      if (confirmation.open) confirmation.close();
+      editor.close();
+    } else {
+      if (item) {
+        const field = kind === "person" ? "budget" : "price";
+        if (nameField.value.trim() === item.name) nameField.value = nextItem.name;
+        if (amountField.valueAsNumber === item[field] / 100) {
+          amountField.value = (nextItem[field] / 100).toFixed(2);
+        }
+      }
+      editing = { kind, person: nextPerson, item: nextItem };
+      if (confirmation.open) showDeleteDetail();
+    }
+  }
+  render();
+});
+
 addPerson.addEventListener("click", () => openEditor("person"));
 get("cancel-editor").addEventListener("click", () => editor.close());
 nameField.addEventListener("input", () => nameField.setCustomValidity(""));
@@ -168,25 +204,29 @@ get("editor-form").addEventListener("submit", (event) => {
     if (item) {
       Object.assign(item, { name, budget: cents });
     } else {
-      focusPerson = { name, budget: cents, gifts: [] };
+      focusPerson = { id: crypto.randomUUID(), name, budget: cents, gifts: [] };
       people.push(focusPerson);
     }
   } else if (item) {
     Object.assign(item, { name, price: cents });
   } else {
-    person.gifts.push({ name, price: cents, bought: false, wrapped: false });
+    person.gifts.push({ id: crypto.randomUUID(), name, price: cents, bought: false, wrapped: false });
   }
   save();
   editor.close();
   render(focusPerson, kind === "person" && item ? "editPerson" : "addGift");
 });
 
-removeItem.addEventListener("click", () => {
+function showDeleteDetail() {
   const { kind, item } = editing;
-  get("confirm-title").textContent = kind === "person" ? "Delete this person?" : "Delete this gift idea?";
   get("confirm-detail").textContent = kind === "person"
     ? `“${item.name}” and all their gift ideas will be removed.`
     : `“${item.name}” will be removed from the list.`;
+}
+
+removeItem.addEventListener("click", () => {
+  get("confirm-title").textContent = editing.kind === "person" ? "Delete this person?" : "Delete this gift idea?";
+  showDeleteDetail();
   confirmation.returnValue = "";
   confirmation.showModal();
 });
