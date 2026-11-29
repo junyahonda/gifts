@@ -52,8 +52,20 @@ function save() {
   localStorage.setItem(storageKey, JSON.stringify(people));
 }
 
+function asciiDigit(digit) {
+  const code = digit.codePointAt(0);
+  if (code <= 0x39) return digit;
+  let runStart = code;
+  while (/\p{Nd}/u.test(String.fromCodePoint(runStart - 1))) runStart--;
+  return String((code - runStart) % 10);
+}
+
 function parseCents(value) {
-  const decimal = value.trim();
+  let decimal = value.trim().replace(/\p{Nd}/gu, asciiDigit).replace("٫", ".");
+  if (decimal.includes("٬")) {
+    if (!/^\d{1,3}(?:٬\d{3})+(?:[.,]\d{1,2})?$/.test(decimal)) return null;
+    decimal = decimal.replaceAll("٬", "");
+  }
   if (!/^(?:\d+|\d*[.,]\d{1,2})$/.test(decimal)) return null;
   const cents = Math.round(Number(decimal.replace(",", ".")) * 100);
   return cents <= 99999999999 ? cents : null;
