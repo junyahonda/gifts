@@ -9,6 +9,13 @@ const amountFormat = new Intl.NumberFormat(undefined, {
 const amount = (cents) => amountFormat.format(cents / 100);
 const sum = (items, value) => items.reduce((total, item) => total + value(item), 0);
 const spent = (person) => sum(person.gifts, (gift) => gift.bought ? gift.price : 0);
+const storeSearches = [
+  ["Google Shopping", "https://www.google.com/search?tbm=shop", "q"],
+  ["Amazon", "https://www.amazon.com/s", "k"],
+  ["Walmart", "https://www.walmart.com/search", "q"],
+  ["Target", "https://www.target.com/s", "searchTerm"],
+  ["eBay", "https://www.ebay.com/sch/i.html", "_nkw"],
+];
 
 const get = (id) => document.getElementById(id);
 const peopleList = get("people-list");
@@ -117,6 +124,26 @@ function checkbox(gift, field, label, onChange) {
   return wrapper;
 }
 
+function renderPriceComparison(name) {
+  const comparison = element("details", "gift-comparison");
+  const toggle = element("summary", null, "Compare prices");
+  toggle.setAttribute("aria-label", `Compare prices for ${name}`);
+  const links = element("ul", "store-links");
+  for (const [store, address, parameter] of storeSearches) {
+    const url = new URL(address);
+    url.searchParams.set(parameter, name);
+    const link = element("a", null, store);
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const item = element("li");
+    item.append(link);
+    links.append(item);
+  }
+  comparison.append(toggle, links);
+  return comparison;
+}
+
 function renderGift(person, gift, refreshTotals) {
   const item = element("li", "gift");
   const heading = element("div", "gift-heading");
@@ -125,7 +152,7 @@ function renderGift(person, gift, refreshTotals) {
   heading.append(detail, button("Edit", "secondary", () => openEditor("gift", person, gift), `Edit gift: ${gift.name}`));
   const controls = element("div", "gift-controls");
   controls.append(checkbox(gift, "bought", "Bought", refreshTotals), checkbox(gift, "wrapped", "Wrapped", refreshTotals));
-  item.append(heading, controls);
+  item.append(heading, controls, renderPriceComparison(gift.name));
   return item;
 }
 
