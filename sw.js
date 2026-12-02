@@ -1,7 +1,7 @@
 "use strict";
 
 const cachePrefix = "gift-list-shell-";
-const cacheName = `${cachePrefix}v1`;
+const cacheName = `${cachePrefix}v2`;
 const root = new URL("./", self.location.href).href;
 const index = new URL("index.html", root).href;
 const shell = new Set([index, ...["styles.css", "app.js", "gift.svg", "manifest.webmanifest"]

@@ -83,11 +83,36 @@ progress.over::-moz-progress-bar { background: var(--danger); }
 }
 .gift-controls label:has(input:checked) { background: var(--mint); border-color: var(--green); color: var(--green); }
 .gift-controls input { width: 1.1rem; height: 1.1rem; accent-color: var(--green); margin: 0; }
+.gift-comparison { margin-top: .25rem; }
+.gift-comparison summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: .65rem .55rem;
+  border-radius: .65rem;
+  color: var(--green);
+  font-size: .86rem;
+  font-weight: 750;
+  list-style-position: inside;
+  cursor: pointer;
+}
+.store-links { list-style: none; padding: 0 0 .25rem; margin: .15rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.store-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  color: var(--green);
+  background: var(--surface);
+  font-size: .86rem;
+  font-weight: 650;
+}
 .person > .empty-note { margin: .75rem 0; }
 
 button, input { font: inherit; }
 button { min-height: 44px; border: 1px solid transparent; border-radius: .65rem; padding: .45rem .75rem; font-size: .86rem; font-weight: 750; cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 2px solid #983a29; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, .gift-comparison summary:focus-visible, .store-links a:focus-visible { outline: 2px solid #983a29; outline-offset: 2px; }
 .primary { background: var(--green); color: white; }
 .secondary { background: var(--mint); color: var(--green); }
 .danger { background: transparent; color: var(--danger); margin-right: auto; }
